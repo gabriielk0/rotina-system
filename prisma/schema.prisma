@@ -1,0 +1,115 @@
+datasource db {
+  provider = "sqlite"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  xp        Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tasks      Task[]
+  habits     Habit[]
+  rewards    Reward[]
+  shopItems  ShopItem[]
+  dailyLogs  DailyLog[]
+  badges     UserBadge[]
+}
+
+model Task {
+  id             String           @id @default(uuid())
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  block          String           // "manha" | "tarde" | "noite" | "livre"
+  time           String?          // Ex: "08:00"
+  xp             Int              @default(10)
+  type           String           // "d" (diária) ou "u" (única)
+  days           String?          // Dias da semana para tarefas diárias (ex: "1,2,3,4,5" serializado)
+  date           String?          // YYYY-MM-DD para tarefas únicas
+  reminderActive Boolean          @default(false)
+  createdAt      DateTime         @default(now())
+  
+  completions    TaskCompletion[]
+}
+
+model TaskCompletion {
+  id        String   @id @default(uuid())
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  date      String   // Formato YYYY-MM-DD
+  createdAt DateTime @default(now())
+
+  @@unique([taskId, date])
+}
+
+model Habit {
+  id          String            @id @default(uuid())
+  userId      String
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  icon        String            // Nome do ícone do Tabler Icons (ex: "ti-droplet")
+  streak      Int               @default(0)
+  createdAt   DateTime          @default(now())
+  
+  completions HabitCompletion[]
+}
+
+model HabitCompletion {
+  id        String   @id @default(uuid())
+  habitId   String
+  habit     Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  date      String   // Formato YYYY-MM-DD
+  createdAt DateTime @default(now())
+
+  @@unique([habitId, date])
+}
+
+model DailyLog {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String   // Formato YYYY-MM-DD
+  mood      Int?     // 0 (😴) a 4 (🤩)
+  water     Int      @default(0) // Quantidade de copos de água bebidos no dia
+  createdAt DateTime @default(now())
+
+  @@unique([userId, date])
+}
+
+model Reward {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  icon      String    // Emoji ou ícone (ex: "🍔")
+  cost      Int       // Custo em XP
+  claimed   Boolean   @default(false)
+  claimedAt DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model ShopItem {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  cat       String   // Categoria (ex: "Mercado", "Farmácia")
+  qty       String?  // Quantidade (ex: "2")
+  done      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model UserBadge {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badgeId    String   // Identificador da badge (ex: "first", "xp100")
+  unlockedAt DateTime @default(now())
+
+  @@unique([userId, badgeId])
+}

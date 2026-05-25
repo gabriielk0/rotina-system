@@ -1,66 +1,117 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+"use client";
+
+import { useState } from "react";
+import { useRoutineState } from "../hooks/useRoutineState";
+import Header from "../components/Header";
+import BottomNav, { TabType } from "../components/BottomNav";
+import Toast from "../components/Toast";
+
+// Import Tabs
+import HomeTab from "../components/Tabs/HomeTab";
+import TasksTab from "../components/Tabs/TasksTab";
+import CalendarTab from "../components/Tabs/CalendarTab";
+import HabitsTab from "../components/Tabs/HabitsTab";
+import FocusTab from "../components/Tabs/FocusTab";
+import ShopTab from "../components/Tabs/ShopTab";
+import HistoryTab from "../components/Tabs/HistoryTab";
+import RewardsTab from "../components/Tabs/RewardsTab";
+
+// Import Modals
+import TaskModal from "../components/Modals/TaskModal";
+import RewardModal from "../components/Modals/RewardModal";
+import ShopModal from "../components/Modals/ShopModal";
 
 export default function Home() {
+  const routineState = useRoutineState();
+  const { 
+    state, 
+    isLoaded, 
+    toastMsg, 
+    clearToast, 
+    saveTask, 
+    saveReward, 
+    saveShopItem, 
+    getLvl, 
+    getLvlIndex 
+  } = routineState;
+  
+  const [activeTab, setActiveTab] = useState<TabType>("home");
+  const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
+  const [isRewardModalOpen, setIsRewardModalOpen] = useState(false);
+  const [isShopModalOpen, setIsShopModalOpen] = useState(false);
+
+  // loading state to prevent hydration mismatches
+  if (!isLoaded) {
+    return (
+      <div id="app" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh" }}>
+        <div style={{ color: "var(--ac2)", fontSize: "14px" }}>Carregando rotina...</div>
+      </div>
+    );
+  }
+
+  const renderActiveTab = () => {
+    switch (activeTab) {
+      case "home":
+        return <HomeTab routineState={routineState} onOpenTaskModal={() => setIsTaskModalOpen(true)} />;
+      case "tasks":
+        return <TasksTab routineState={routineState} onOpenTaskModal={() => setIsTaskModalOpen(true)} />;
+      case "cal":
+        return <CalendarTab routineState={routineState} />;
+      case "habits":
+        return <HabitsTab routineState={routineState} />;
+      case "focus":
+        return <FocusTab routineState={routineState} />;
+      case "shop":
+        return <ShopTab routineState={routineState} onOpenShopModal={() => setIsShopModalOpen(true)} />;
+      case "history":
+        return <HistoryTab routineState={routineState} />;
+      case "rewards":
+        return <RewardsTab routineState={routineState} onOpenRewardModal={() => setIsRewardModalOpen(true)} />;
+      default:
+        return <HomeTab routineState={routineState} onOpenTaskModal={() => setIsTaskModalOpen(true)} />;
+    }
+  };
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.tsx file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <div id="app">
+      {/* Header */}
+      <Header
+        xp={state.xp}
+        badges={state.badges}
+        getLvl={getLvl}
+        getLvlIndex={getLvlIndex}
+      />
+
+      {/* Main Content (Active Tab) */}
+      <main style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+        {renderActiveTab()}
       </main>
+
+      {/* Navigation */}
+      <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
+
+      {/* Modals */}
+      <TaskModal
+        isOpen={isTaskModalOpen}
+        onClose={() => setIsTaskModalOpen(false)}
+        onSave={saveTask}
+        defaultSelDay={state.selDay}
+      />
+
+      <RewardModal
+        isOpen={isRewardModalOpen}
+        onClose={() => setIsRewardModalOpen(false)}
+        onSave={saveReward}
+      />
+
+      <ShopModal
+        isOpen={isShopModalOpen}
+        onClose={() => setIsShopModalOpen(false)}
+        onSave={saveShopItem}
+      />
+
+      {/* Toast Notification */}
+      <Toast message={toastMsg} onClear={clearToast} />
     </div>
   );
 }
